@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나만의 옷장 매니저</title>
+    <style>
+        :root {
+            --primary: #4A90E2;
+            --danger: #FF6B6B;
+            --success: #2ECC71;
+            --bg: #F5F7FA;
+            --card-bg: #FFFFFF;
+            --text-main: #2C3E50;
+            --text-sub: #7F8C8D;
+        }
+
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            margin-bottom: 30px;
+            color: var(--text-main);
+        }
+
+        /* 카드 UI 스타일 */
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+            transition: transform 0.2s ease;
+        }
+
+        /* 입력 및 컨트롤 영역 */
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        select, input {
+            padding: 12px 15px;
+            border: 1px solid #E1E8ED;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--primary);
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            min-width: 200px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background-color: var(--primary);
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .btn-delete {
+            background-color: #f1f3f5;
+            color: var(--danger);
+            padding: 8px 12px;
+            font-size: 13px;
+        }
+
+        .btn-delete:hover {
+            background-color: #fee2e2;
+        }
+
+        /* 검색 바 */
+        .search-bar {
+            width: 100%;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%237F8C8D" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>');
+            background-repeat: no-repeat;
+            background-position: 15px center;
+            padding-left: 40px;
+        }
+
+        /* 그리드 레이아웃 (행거, 옷장, 서랍) */
+        .locations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .location-col h3 {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--bg);
+            padding-bottom: 10px;
+            margin-top: 0;
+            font-size: 18px;
+        }
+
+        .count-badge {
+            background: var(--bg);
+            color: var(--text-sub);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            min-height: 100px;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px;
+            background: white;
+            border: 1px solid #E1E8ED;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .item-name {
+            font-weight: 500;
+        }
+
+        .item-tags {
+            font-size: 12px;
+            color: var(--text-sub);
+        }
+
+        .tag-badge {
+            background: var(--bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 4px;
+        }
+
+        /* 토스트 알림 */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: visibility 0s, opacity 0.5s linear;
+            opacity: 0;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* 메타 데이터 영역 */
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border: 1px solid #E1E8ED;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-family: monospace;
+            font-size: 13px;
+            resize: vertical;
+            margin-bottom: 10px;
+        }
+
+        .data-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-export { background-color: var(--text-main); }
+        .btn-import { background-color: var(--success); }
+
+    </style>
+</head>
+<body>
+
+    <h1>👕 나만의 옷장 매니저</h1>
+
+    <div class="card">
+        <div class="controls">
+            <select id="locationSelect">
+                <option value="행거">🧥 행거</option>
+                <option value="옷장">🚪 옷장</option>
+                <option value="서랍">🗄️ 서랍</option>
+            </select>
+            <select id="seasonSelect">
+                <option value="사계절">사계절</option>
+                <option value="봄/가을">봄/가을</option>
+                <option value="여름">여름</option>
+                <option value="겨울">겨울</option>
+            </select>
+            <select id="tagSelect">
+                <option value="데일리">데일리</option>
+                <option value="연구실/공부">연구실/공부</option>
+                <option value="데이트">데이트</option>
+                <option value="여행">여행</option>
+                <option value="홈웨어">홈웨어</option>
+            </select>
+            <input type="text" id="clothesName" placeholder="옷 이름 (예: 검은색 니트)" onkeypress="handleKeyPress(event)">
+            <button onclick="addClothes()">+ 추가하기</button>
+        </div>
+    </div>
+
+    <input type="text" id="searchInput" class="search-bar" placeholder="옷 이름이나 태그로 검색해보세요..." oninput="renderClothes()">
+
+    <div class="locations-grid">
+        <div class="card location-col">
+            <h3>행거 <span class="count-badge" id="count-행거">0</span></h3>
+            <ul id="list-행거"></ul>
+        </div>
+        <div class="card location-col">
+            <h3>옷장 <span class="count-badge" id="count-옷장">0</span></h3>
+            <ul id="list-옷장"></ul>
+        </div>
+        <div class="card location-col">
+            <h3>서랍 <span class="count-badge" id="count-서랍">0</span></h3>
+            <ul id="list-서랍"></ul>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top: 0;">💾 데이터 백업 및 복원</h3>
+        <p style="font-size: 13px; color: var(--text-sub); margin-top: -10px;">데이터는 브라우저에 자동 저장됩니다. 기기를 옮길 때 아래 코드를 활용하세요.</p>
+        <textarea id="dataArea" placeholder="JSON 데이터가 여기에 표시됩니다."></textarea>
+        <div class="data-buttons">
+            <button class="btn-export" onclick="exportData()">데이터 전체 복사</button>
+            <button class="btn-import" onclick="importData()">데이터 붙여넣기</button>
+        </div>
+    </div>
+
+    <div id="toast">알림 메시지</div>
+
+    <script>
+        let clothesData = [];
+        let idCounter = 1;
+
+        // [편의성 패치 1] 브라우저 로컬 스토리지에서 데이터 불러오기 (새로고침 방어)
+        function loadFromLocalStorage() {
+            const savedData = localStorage.getItem('clothesManagerData');
+            if (savedData) {
+                clothesData = JSON.parse(savedData);
+                if (clothesData.length > 0) {
+                    idCounter = Math.max(...clothesData.map(item => item.id || 0)) + 1;
+                }
+            }
+        }
+
+        // 데이터 저장 및 화면 갱신 통합 함수
+        function updateState() {
+            localStorage.setItem('clothesManagerData', JSON.stringify(clothesData)); // 로컬 스토리지 자동 저장
+            document.getElementById('dataArea').value = JSON.stringify(clothesData, null, 2); // 텍스트 영역 업데이트
+            renderClothes(); // 화면 다시 그리기
+        }
+
+        // [편의성 패치 2] 토스트 알림 기능 (거슬리는 alert 창 대체)
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.className = "show";
+            setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+        }
+
+        function renderClothes() {
+            // 초기화
+            ['행거', '옷장', '서랍'].forEach(loc => {
+                document.getElementById(`list-${loc}`).innerHTML = '';
+                document.getElementById(`count-${loc}`).textContent = '0';
+            });
+
+            // 검색어 필터링 적용
+            const searchText = document.getElementById('searchInput').value.toLowerCase();
+            
+            const filteredData = clothesData.filter(item => {
+                return item.name.toLowerCase().includes(searchText) || 
+                       item.tag.toLowerCase().includes(searchText) ||
+                       item.season.toLowerCase().includes(searchText);
+            });
+
+            // 위치별 개수 카운트 변수
+            const counts = { '행거': 0, '옷장': 0, '서랍': 0 };
+
+            filteredData.forEach(item => {
+                counts[item.location]++;
+                const li = document.createElement('li');
+                
+                li.innerHTML = `
+                    <div class="item-info">
+                        <span class="item-name">${item.name}</span>
+                        <div class="item-tags">
+                            <span class="tag-badge">${item.season}</span>
+                            <span class="tag-badge">#${item.tag}</span>
+                        </div>
+                    </div>
+                    <button class="btn-delete" onclick="deleteClothes(${item.id})">삭제</button>
+                `;
+                
+                document.getElementById(`list-${item.location}`).appendChild(li);
+            });
+
+            // 카운트 배지 업데이트
+            ['행거', '옷장', '서랍'].forEach(loc => {
+                document.getElementById(`count-${loc}`).textContent = counts[loc];
+            });
+        }
+
+        function addClothes() {
+            const location = document.getElementById('locationSelect').value;
+            const season = document.getElementById('seasonSelect').value;
+            const tag = document.getElementById('tagSelect').value;
+            const nameInput = document.getElementById('clothesName');
+            const name = nameInput.value.trim();
+
+            if (!name) {
+                showToast("⚠️ 옷 이름을 입력해주세요.");
+                nameInput.focus();
+                return;
+            }
+
+            clothesData.push({
+                id: idCounter++,
+                location: location,
+                season: season,
+                tag: tag,
+                name: name,
+                addedAt: new Date().getTime()
+            });
+
+            nameInput.value = ''; 
+            updateState();
+            showToast("✨ 옷이 추가되었습니다!");
+            nameInput.focus(); // [편의성 패치 3] 연속 입력을 위해 포커스 유지
+        }
+
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                addClothes();
+            }
+        }
+
+        function deleteClothes(id) {
+            clothesData = clothesData.filter(item => item.id !== id);
+            updateState();
+            showToast("🗑️ 삭제되었습니다.");
+        }
+
+        function exportData() {
+            if (clothesData.length === 0) {
+                showToast("복사할 데이터가 없습니다.");
+                return;
+            }
+            const dataArea = document.getElementById('dataArea');
+            dataArea.select();
+            document.execCommand('copy');
+            showToast("📋 데이터가 클립보드에 복사되었습니다!");
+        }
+
+        function importData() {
+            const dataString = document.getElementById('dataArea').value;
+            if (!dataString.trim()) {
+                showToast("불러올 데이터를 창에 붙여넣어 주세요.");
+                return;
+            }
+            try {
+                const parsedData = JSON.parse(dataString);
+                if (Array.isArray(parsedData)) {
+                    clothesData = parsedData;
+                    if (clothesData.length > 0) {
+                        idCounter = Math.max(...clothesData.map(item => item.id || 0)) + 1;
+                    }
+                    updateState();
+                    showToast("🎉 데이터를 성공적으로 불러왔습니다!");
+                } else {
+                    showToast("❌ 올바른 형식의 데이터가 아닙니다.");
+                }
+            } catch (error) {
+                showToast("❌ 데이터 파싱 오류가 발생했습니다.");
+            }
+        }
+
+        // 앱 시작 시 초기 데이터 로드
+        window.onload = () => {
+            loadFromLocalStorage();
+            updateState();
+        };
+    </script>
+</body>
+</html>
